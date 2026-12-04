@@ -10,7 +10,7 @@
 [![PyTorch 2.7.1](https://img.shields.io/badge/PyTorch-2.7.1-EE4C2C?logo=pytorch&logoColor=white)](requirements-phase3.txt)
 [![Flower 1.13.1](https://img.shields.io/badge/Flower%20FL-1.13.1-0ea5e9)](requirements-phase4.txt)
 [![Hyperledger Fabric 2.5.16](https://img.shields.io/badge/Hyperledger%20Fabric-2.5.16%20Raft-10b981)](fabric/network.py)
-[![React + TypeScript](https://img.shields.io/badge/Frontend-React%2019%20%2B%20Tailwind%20v4-06b6d4)](frontend/package.json)
+[![React + TypeScript](https://img.shields.io/badge/Frontend-React%2019%20%2B%20TypeScript-06b6d4)](frontend/package.json)
 [![SHAP Exact](https://img.shields.io/badge/XAI-Exact%20Shapley%20(%3C1e--4%20bp)-8b5cf6)](phase7.py)
 [![Tests Passing](https://img.shields.io/badge/Tests-28%20%2F%2028%20Passing-16a34a)](test_phase9.py)
 
@@ -105,7 +105,7 @@ GreenFed-XAI is built as a **self-contained, 4-layer verifiable system** that ru
    - Keeps raw sensor payloads, bank partitions, `float32` tensors, and full explanations off-chain while anchoring salted SHA-256 commitments (`greenfed/receipt/v1`), Ed25519 verifier verdicts, and quorum rules on-chain in TypeScript chaincode.
 4. **Layer 4 · Explainable AI & Interactive Studio (`phase7.py`, `phase7_api.py`, `frontend/`)**
    - Evaluates exact interventional Shapley values across all `2⁵ = 32` feature subsets over a frozen 100-bond training background (`greenfed/shap-bg/v1/seed-42/n-100`).
-   - Exposes a FastAPI backend + 4-view React/Tailwind/Recharts dashboard (`http://127.0.0.1:8765`) for single-bond tracing, counterfactual What-If simulation, cross-model benchmarking, 100-round norm monitoring, and interactive Fabric tamper testing.
+   - Serves Bond Explorer, Model Comparison and Audit Trail through a React dashboard backed by the project API.
 
 ---
 
@@ -121,7 +121,7 @@ flowchart TD
     P4["Phase 4: phase4.py\nPartition into 8 virtual banks (balanced & skewed)\nFlower FedAvg x 100 rounds (equal & sample)\nDeterministic SHA-256 .npz checkpoints"]
     P5["Phase 5: fabric/network.py + gateway.ts\nStart Fabric 2.5.16 (Org1MSP, Org2MSP, Raft)\nRegister 8 banks + anchor 11 salted commitments\nVerify peer parity & tamper rejection"]
     P6["Phase 6: phase6.py + screen.ts\nInject 0, 1, or 2 noisy banks (+120 bp label error)\nVerify bank sigs & norm ||dW||/0.06 <= tau\nEnforce quorum >= 5 on-chain"]
-    P7["Phase 7: phase7.py + phase7_api.py + frontend/\nExact Shapley on final FL model (<1e-4 bp gap)\nFastAPI REST + 4-view React/Tailwind Dashboard\nLive What-If & Fabric Tamper Verifier"]
+    P7["Phase 7: phase7.py + phase7_api.py + frontend/\nExact Shapley on final FL model (<1e-4 bp gap)\nFastAPI REST + React dashboard\nBond explanations, benchmarks and receipts"]
     P8["Phase 8: phase8.py\nReproduce frozen config across 5 seeds (42,7,13,21,99)\nMeasure latency, throughput & ledger storage\nArchive CSVs & SVG plots"]
     P9["Phase 9: phase9.py + docs/\nVerify clean smoke demo & offline archived demo\nGenerate SHA-256 release manifest\nProject Report, Slides, Setup & Viva Guides"]
 
@@ -225,11 +225,11 @@ flowchart TB
 
 ## Quickstart: Zero to Dashboard in 2 Minutes
 
-You do **not** need Docker, WSL2, or a global Python environment to run this project on Windows. Everything required is already inside `runtime\`, `fabric\`, and `frontend\dist\`.
+The Windows launch instructions assume a prepared project folder with the Python runtime, generated run archives and built frontend. A source-only checkout needs these prerequisites before the dashboard can display experimental results. See [Setup and reproducibility](docs/SETUP_AND_REPRODUCIBILITY.md).
 
 ### Option A · Launch the Interactive Dashboard Immediately
 
-Double-click **`run-phase7.bat`** in File Explorer, or run from PowerShell in `d:\greenfed-xai`:
+Double-click **`run-phase7.bat`** in File Explorer, or run from PowerShell in `E:\GreenFed-XAI`:
 
 ```powershell
 .\run-phase7.bat
@@ -270,10 +270,10 @@ npm.cmd run build      # runs tsc -b && vite build -> frontend/dist/
 For hot-reloading frontend development alongside the FastAPI backend:
 
 ```powershell
-# Terminal 1 (from d:\greenfed-xai)
+# Terminal 1 (from E:\GreenFed-XAI)
 .\runtime\python.exe -B phase7_api.py --port 8765
 
-# Terminal 2 (from d:\greenfed-xai\frontend)
+# Terminal 2 (from E:\GreenFed-XAI\frontend)
 npm.cmd run dev        # opens Vite dev server on :5173 with /api proxied to :8765
 ```
 
@@ -282,7 +282,7 @@ npm.cmd run dev        # opens Vite dev server on :5173 with /api proxied to :87
 ## Repository Layout & File Reference
 
 ```text
-d:\greenfed-xai\
+E:\GreenFed-XAI\
 ├── demo.py                     # Phase 1: Synthetic solar bond simulator, splits, and QR OLS baseline
 ├── oracle.py                   # Phase 2: Ed25519 signature verifier, freshness, calibration & ±12 jump gate
 ├── phase2.py                   # Phase 2: Generates 48h signed evidence & joins bonds to eligible readings
@@ -331,21 +331,13 @@ d:\greenfed-xai\
 │   │   └── screen-gateway.ts   # Phase 6 stdio JSON-RPC bridge invoked by phase6.py
 │   └── network/                # Persisted LevelDB peer ledgers, Raft config & MSP crypto (~133.56 MiB)
 │
-├── frontend/                   # Phase 7 Web Dashboard (React 19 + TypeScript + Vite 6 + Tailwind v4)
-│   ├── package.json
-│   ├── vite.config.ts
-│   ├── dist/                   # Pre-built production HTML/CSS/JS bundle served by phase7_api.py
+├── frontend/                   # React 19, TypeScript and Vite
+│   ├── package.json            # Build command and dependency versions
 │   └── src/
-│       ├── App.tsx             # Responsive shell, mobile drawer, theme toggle, 4-view navigation
-│       ├── api.ts              # Typed REST client
-│       ├── types.ts            # Shared TypeScript interfaces
-│       └── components/
-│           ├── ui.tsx          # Card, Badge, StatTile & Copyable HashPill components
-│           ├── BondTraceView.tsx     # View 1: Bond Explorer, Provenance, SHAP Waterfall & What-If
-│           ├── BenchmarksView.tsx    # View 2: Cross-Model, Global SHAP, Bank & 5-Seed Overhead
-│           ├── ScreeningView.tsx     # View 3: 100-Round Norm Plot & Screening Matrix
-│           └── AuditView.tsx         # View 4: Commitment Editor, Tamper Simulator & Ledger Explorer
-│
+│       ├── main.tsx            # Navigation, charts and interactive views
+│       ├── data.ts             # Dashboard data access and types
+│       └── style.css           # Layout, typography and responsive styles
+
 ├── docs/                       # Phase 9 Documentation, Visuals & Presentation Materials
 │   ├── images/                 # Hero banner, architecture diagram, dashboard mockup & Phase 8 SVG plots
 │   ├── SETUP_AND_REPRODUCIBILITY.md
@@ -499,7 +491,7 @@ commitment = SHA-256(
 ```
 
 - Because `salt` and `record` are passed via Fabric **transient proposal data**, only the 32-byte `commitment`, `bank`, `kind`, and `txid` are persisted in public world state.
-- Altering even a single digit (e.g., `energy_micro_kwh + 1`) produces a completely different 256-bit digest, immediately flagged in **View 4 (Fabric Audit & Tamper Verifier)**.
+- Altering even a single digit (e.g., `energy_micro_kwh + 1`) produces a completely different 256-bit digest, detectable by comparing the recomputed digest with the archived commitment.
 
 ---
 
@@ -570,22 +562,77 @@ All metrics below come directly from `runs/phase8/paper-size-5seeds/summary.json
 
 ## Phase 7 · Interactive Dashboard Guide
 
-![GreenFed-XAI Dashboard Showcase](docs/images/dashboard-showcase.jpg)
+The three screenshots below show the dashboard running against the local project API.
+Start with one prediction, compare model performance, then inspect the archived evidence.
 
-Launch with `.\run-phase7.bat` and open **[http://127.0.0.1:8765](http://127.0.0.1:8765)**. The UI supports responsive desktop & mobile navigation, light/dark theme persistence, and four focused views:
+### Bond Explorer
 
-| View | Key Interactive Features | Primary Data Sources |
-|---|---|---|
-| **1. Bond Trace & XAI Studio** | Search/filter 10,000 bonds (`Bank1`–`Bank8`, `split`, `Imputed` filter); 3-step cryptographic lineage; Recharts **Exact SHAP Waterfall**; live 5-slider **What-If Simulator**; **Carbon Sensitivity Curve**; **Save Evidence Bundle** button | `phase2` `bonds.csv`/`evidence.jsonl`, `phase6`/`phase4` checkpoints, `phase5` `receipts.json` |
-| **2. Model & Portfolio Benchmarks** | Switch carbon effect (`-0.8`, `-0.3`, `0.0`), feature set, and metric (`RMSE`, `MAE`, `MAPE`); **Global Mean `|SHAP|`**; Financial vs. `+Carbon` delta; `Bank1`–`Bank8` table; **Phase 8 5-Seed & Overhead Summary** | `phase3`, `phase4`, `phase6`, `phase8` `summary.json` |
-| **3. FL Screening Monitor** | Inspect all 10 Phase 6 runs; 100-round **Euclidean Gradient Norm** trajectory chart vs. threshold `τ`; 8-bank acceptance/rejection matrix; clickable 10-experiment comparison table | `runs/phase6/<latest>/` (`rounds.csv`, `updates.csv`, `calibration.json`) |
-| **4. Fabric Audit & Tamper Verifier** | Inspect all 11 Phase 5 private evidence records; edit any JSON field or click **Simulate Tamper** to test live salted SHA-256 commitment mismatch; view contract negative tests & 100-round Fabric ledger explorer | `runs/phase5/<latest>/`, `runs/phase6/<latest>/fabric-2-fixed/verdicts.jsonl` |
+![Bond Explorer showing the selected bond and feature contributions](docs/images/dashboard-bonds.png)
+
+1. Search for a bond by its identifier.
+2. Keep the identifier in view while reading the predicted spread.
+3. Read each contribution in basis points.
+4. Follow the carbon row to inspect the evidence behind that input.
+
+The baseline is the explanation's starting spread.
+A positive contribution raises the prediction from that baseline.
+A negative contribution lowers it.
+The baseline plus all five contributions should reproduce the prediction within rounding.
+This calculation explains one model output. It does not establish a causal effect on bond prices.
+
+### Model Comparison
+
+![Model Comparison showing benchmark results and screening scenarios](docs/images/dashboard-models.png)
+
+Use the scenario control to change the number of noisy banks.
+Read the chart together with its table so the two strategies are compared under the same conditions.
+
+| Scenario | Question to investigate |
+| --- | --- |
+| 0 noisy banks | What error does each strategy achieve with clean updates? |
+| 1 noisy bank | How much does one noisy participant affect each strategy? |
+| 2 noisy banks | How much error does screening remove in the reference run? |
+
+For two noisy banks, the reference run reports 30.01 bp unscreened and 9.95 bp screened.
+The difference is 20.06 bp of prediction error in that scenario.
+The five-seed results elsewhere in this README describe variation across repeated runs.
+
+### Audit Trail
+
+![Audit Trail after the saved evidence matches the archived commitment](docs/images/dashboard-audit.png)
+
+1. Select a receipt and identify the evidence it covers.
+2. Read the submitting organization alongside the transaction details.
+3. Expand the details when you need the complete transaction identifier or digest.
+4. Choose **Check saved evidence** to compare the saved record with its archived commitment.
+
+A match supports the integrity of the saved record.
+An archived receipt can be inspected offline.
+A fresh peer query requires the Fabric environment described in the setup guide.
+
+### How the three views fit together
+
+```mermaid
+flowchart TD
+    Q["What spread did the model predict?"] --> B["Bond Explorer"]
+    B --> S["Five contributions in basis points"]
+    S --> C["Carbon input and sensor evidence"]
+    C --> A["Audit Trail"]
+    A --> H["Check saved evidence against archived commitment"]
+    Q --> M["Model Comparison"]
+    M --> N["Select noisy-bank count"]
+    N --> R["Compare screened and unscreened error"]
+```
+
+The bond view reports a prediction for one observation.
+The comparison view summarizes errors across an evaluation set.
+Both use basis points, so check the metric label before comparing numbers.
 
 ---
 
 ## CLI & Launcher Reference
 
-All `.bat` launchers automatically change into `d:\greenfed-xai` and invoke the bundled `runtime\python.exe`.
+All `.bat` launchers automatically change into `E:\GreenFed-XAI` and invoke the bundled `runtime\python.exe`.
 
 | Script / Launcher | Key Flags & Defaults | What It Produces |
 |---|---|---|
@@ -646,7 +693,7 @@ To see how Phases 4, 5, and 6 work together in practice, trace **Round 1** of th
 
 The project implements and empirically audits the architecture proposed in Jasleen Kaur's 3-page submission (*"Blockchain-Verified Federated Learning for ESG-Driven Green Bond Pricing: An Explainable AI Approach with IoT-Enabled Carbon Footprint Oracles"*), documenting every difference explicitly:
 
-| Design Dimension | Reference Manuscript | This Implementation (`d:\greenfed-xai`) | Why We Documented This Choice |
+| Design Dimension | Reference Manuscript | This Implementation (`E:\GreenFed-XAI`) | Why We Documented This Choice |
 |---|---|---|---|
 | **Dataset & Generator** | `10,000` bonds, `500` sensors, `8` banks (no dataset/code link supplied) | Seeded synthetic solar generator (`demo.py`, `paper-size`) across 5 seeds | Reproducible splits (`7000/1500/1500`) and three carbon regimes (`0, -0.3, -0.8 bp/pt`) |
 | **Error Reporting Units** | Prints `RMSE (%)` (`0.24%–0.68%`) without defining target scaling | Publishes **RMSE and MAE directly in `bp`** (`8.69–30.60 bp`) + **MAPE (%)** | Basis points (`bp`) are unambiguous and unaffected by arbitrary target normalization |
@@ -718,22 +765,12 @@ Run all tests across all 9 phases with a single command:
 
 ## Two-Minute Reviewer Walkthrough (`P009-B00`)
 
-If you want to verify every claim in this repository in two minutes without reading source code first, follow this guided tour:
-
-1. **Launch the Dashboard:** Run `.\run-phase7.bat` and open `http://127.0.0.1:8765`.
-2. **Trace One Green Bond (`Bond Trace & XAI Studio`):**
-   - Click **`Ref: P009-B00`** in the Bond Explorer (`Bank2`, Rating Tier `2`, Tenor `9y`, Coupon `3.9043%`, Controversies `3`).
-   - Verify the **Registered Device (`D009`)** and **Signed Carbon Reading**: Ed25519 signature valid, freshness age `30 min`, `reading_sha256` matches canonical payload, yielding verified `carbon_score = 40.30`.
-   - Inspect the **Exact SHAP Waterfall**: `base_value_bp` (`95.76 bp`) plus all 5 Shapley contributions equals `predicted_bp` (`118.71 bp`) with an additivity gap of `2.31e-5 bp` (tolerance `≤ 1.0 bp`).
-   - Drag the **Verified Carbon Score** slider from `40.3` to `80.0` in the **What-If Simulator** to observe live counterfactual repricing (`Carbon Sensitivity Curve`).
-3. **Inspect Cross-Model & 5-Seed Benchmarks (`Model Benchmarks`):**
-   - Toggle between `-0.8`, `-0.3`, and `0.0 bp/pt` carbon effects to confirm carbon features reduce error only when a true carbon signal exists (`−5.40 bp` at `-0.8` vs. `0.00 bp` at `0.0`).
-   - Scroll down to view the **5-Seed Reproducibility Summary (`[42, 7, 13, 21, 99]`)** and **Measured Fabric Ledger Overhead** (`7.03 s` local vs. `61.86 s` Fabric).
-4. **Inspect Adversarial Screening (`FL Screening Monitor`):**
-   - Select `Fabric · 2 Noisy · fixed (τ=2.5)`. Observe `Bank4` and `Bank5` spiking to gradient norms `~7.5–8.0` and getting rejected in all `100` rounds (`200/200` noisy rejected, `0/600` clean rejected).
-   - Switch to `Local · 2 Noisy · plain` to see how unscreened FedAvg degrades from `9.84 bp` to `30.01 bp` on seed 42 (`30.60 ± 0.66 bp` across 5 seeds).
-5. **Prove Ledger Immutability (`Fabric Audit Trail`):**
-   - Select the anchored `reading` commitment (`Block #32`, `Org1MSP`), click **Verify Commitment** (`COMMITMENT VERIFIED`), then click **Simulate Tamper** (`energy_micro_kwh + 1`) to observe **TAMPER DETECTED** as the recomputed salted SHA-256 commitment diverges from the Fabric ledger.
+1. Open Bond Explorer and search for `P009-B00`.
+2. Read the predicted spread, then inspect how the carbon contribution changes the spread relative to baseline.
+3. Follow the carbon evidence and identify the device associated with the reading.
+4. Open Model Comparison and select two noisy banks. Compare both error values.
+5. Open Audit Trail, select a receipt and check its saved evidence.
+6. Expand the transaction details to record the identifier alongside the verification result.
 
 ---
 
@@ -751,7 +788,7 @@ Before demonstrating GreenFed-XAI on a presentation laptop:
   ```
 - [ ] **Open interactive HTML presentation deck** (`docs/slides.html`) in a browser tab alongside the live dashboard (`http://127.0.0.1:8765`).
 - [ ] **Check firewall / port availability:** Confirm TCP port `8765` is free (or override with `--port <PORT>`).
-- [ ] *(Optional live ledger check)* Run `.\run-phase5.bat --verify "D:\greenfed-xai\runs\phase5\20261201T102722506733Z"` to replay peer queries directly against persisted Hyperledger Fabric `2.5.16` LevelDB state.
+- [ ] *(Optional live ledger check)* Run `.\run-phase5.bat --verify "E:\GreenFed-XAI\runs\phase5\20261201T102722506733Z"` to replay peer queries directly against persisted Hyperledger Fabric `2.5.16` LevelDB state.
 
 ---
 
